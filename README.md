@@ -398,15 +398,12 @@ graph LR
 - **[README.md](README.md)** - This file: Project overview, quick start, and examples
 - **[CLAUDE.md](CLAUDE.md)** - Development overview and cross-references to detailed technical docs
 
-#### **Technical Reference** (`/docs/`)
-- **[ARCHITECTURE.md](docs/ARCHITECTURE.md)** - Technical architecture, design decisions, security considerations  
-- **[DEVELOPMENT.md](docs/DEVELOPMENT.md)** - Development workflow, testing, debugging, contribution guidelines
-- **[ESP32.md](docs/ESP32.md)** - Hardware specs, multi-core utilization, embedded deployment guide
-- **[API.md](docs/API.md)** - LLM integration, network services, GitHub integration
-- **[FORTH_WORDS.md](docs/FORTH_WORDS.md)** - Complete reference for all Forth words with examples and implementation status
-- **[IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)** - Development roadmap, feature status, and implementation phases
-- **[RECURSIVE_WORDS.md](docs/RECURSIVE_WORDS.md)** - Deep dive into recursive word definitions and DeferredCall system
-- **[QUICK_REFERENCE.md](docs/QUICK_REFERENCE.md)** - Quick syntax reference and common patterns
+#### **Technical Reference** (`/docs/`) - Consolidated Documentation
+- **[TECHNICAL_ARCHITECTURE.md](docs/TECHNICAL_ARCHITECTURE.md)** - Core architecture, execution engine, stack safety, and circular dependency resolution
+- **[USER_GUIDE.md](docs/USER_GUIDE.md)** - Complete user documentation, Forth words reference, and quick reference
+- **[DEVELOPMENT_GUIDE.md](docs/DEVELOPMENT_GUIDE.md)** - Development workflow, testing procedures, and contribution guidelines  
+- **[DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md)** - ESP32 deployment, production status, and LLM API integration
+- **[FORTH_WORDS.md](docs/FORTH_WORDS.md)** - Specialized Forth words reference with implementation status
 
 #### **Code Examples and Tests** 
 - **[examples/](examples/)** - Runnable code examples and demonstrations
@@ -422,15 +419,15 @@ graph LR
 | **I want to...** | **Read this** |
 |-------------------|---------------|
 | **Get started quickly** | [README.md](README.md) - Quick Start section |
-| **Learn Forth words** | [docs/FORTH_WORDS.md](docs/FORTH_WORDS.md) |
-| **Understand architecture** | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
-| **See implementation status** | [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) |
-| **Write recursive algorithms** | [docs/RECURSIVE_WORDS.md](docs/RECURSIVE_WORDS.md) |
-| **Quick syntax lookup** | [docs/QUICK_REFERENCE.md](docs/QUICK_REFERENCE.md) |
+| **Learn Forth words** | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) or [docs/FORTH_WORDS.md](docs/FORTH_WORDS.md) |
+| **Understand architecture** | [docs/TECHNICAL_ARCHITECTURE.md](docs/TECHNICAL_ARCHITECTURE.md) |
+| **See examples and quick reference** | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) |
+| **Write recursive algorithms** | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) - Recursive Word Definitions section |
+| **Quick syntax lookup** | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) - Quick Reference Card |
 | **Run examples** | [examples/](examples/) directory |
-| **Contribute to development** | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) |
-| **Deploy to ESP32** | [docs/ESP32.md](docs/ESP32.md) |
-| **Use LLM API** | [docs/API.md](docs/API.md) |
+| **Contribute to development** | [docs/DEVELOPMENT_GUIDE.md](docs/DEVELOPMENT_GUIDE.md) |
+| **Deploy to ESP32** | [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) |
+| **Use LLM API** | [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) - Network API Integration |
 
 ## Contributing
 
@@ -455,24 +452,24 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ### 📖 **Documentation Resources**
 - **Quick Start:** [README.md](README.md) Quick Start section
-- **Architecture:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for technical implementation details
-- **Word Reference:** [docs/FORTH_WORDS.md](docs/FORTH_WORDS.md) for all Forth words
+- **Architecture:** [docs/TECHNICAL_ARCHITECTURE.md](docs/TECHNICAL_ARCHITECTURE.md) for technical implementation details
+- **User Guide:** [docs/USER_GUIDE.md](docs/USER_GUIDE.md) for Forth words, examples, and quick reference
+- **Word Reference:** [docs/FORTH_WORDS.md](docs/FORTH_WORDS.md) for specialized Forth words reference
 - **Examples:** [examples/](examples/) and [tests/forth/](tests/forth/) directories
 
 ### 💬 **Community Support**  
-- Join discussions in [GitHub Issues](https://github.com/your-username/rForth/issues)
+- Join discussions in [GitHub Issues](https://github.com/mvcorrea-ufc/rForth/issues)
 - Submit feature requests and bug reports
 - Contact the maintainers
 
 ### 🚀 **For Developers**
-- Development workflow: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
-- Implementation status: [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)
+- Development workflow: [docs/DEVELOPMENT_GUIDE.md](docs/DEVELOPMENT_GUIDE.md)
 - Performance benchmarks: [benches/](benches/) directory
-- ESP32 deployment: [docs/ESP32.md](docs/ESP32.md)
+- ESP32 deployment: [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md)
 
 ---
 
 **rForth** - Bringing the power and simplicity of Forth to modern embedded systems with Rust's safety and performance.
 
 ---
-*README.md - Version 2.1.0 - Updated: 2025-01-15 - Complete documentation with Mermaid diagrams*
+*README.md - Version 2.2.0 - Updated: 2025-09-28 - Updated documentation references for consolidated structure*
