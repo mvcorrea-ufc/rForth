@@ -1,0 +1,33 @@
+# Rust target directory
+/target/
+
+# Cargo.lock for libraries (keep for binaries)
+# Cargo.lock
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Generated Forth files (from SAVE-WORDS/EXPORT-WORDS)
+/samples/*.forth
+words.forth
+exported_words.forth
+
+# Temporary files
+*.tmp
+*.temp
+
+# OS specific
+.DS_Store
+Thumbs.db
+
+# Debug files
+debug*.rs
+test*.rs
+
+# Archive/backup directories  
+/archive/
+/prototypes/
+*.archive

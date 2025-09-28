@@ -1,0 +1,82 @@
+[package]
+name = "rforth"
+version = "0.1.0"
+edition = "2021"
+authors = ["rForth Contributors"]
+description = "A Rust implementation of Forth programming language for embedded systems with LLM integration"
+license = "MIT"
+repository = "https://github.com/mvcorrea/rForth"
+keywords = ["forth", "embedded", "esp32", "interpreter", "llm"]
+categories = ["embedded", "parser-implementations"]
+
+[dependencies]
+# Core dependencies for embedded compatibility
+heapless = "0.8"
+
+# Optional dependencies for different features
+[dependencies.serde]
+version = "1.0"
+optional = true
+default-features = false
+features = ["derive"]
+
+[dependencies.serde_json]
+version = "1.0"
+optional = true
+default-features = false
+
+# Development dependencies
+[dev-dependencies]
+criterion = { version = "0.5", features = ["html_reports"] }
+
+[features]
+# Default features for development
+default = ["std"]
+
+# Standard library support for development
+std = []
+
+# No-std embedded support
+no-std = []
+
+# LLM API support
+llm-api = ["serde", "serde_json"]
+
+# Multi-core support
+multicore = []
+
+# Network support
+networking = []
+
+# ESP32 specific features
+esp32-c3 = ["no-std"]
+esp32-c6 = ["no-std", "networking"]
+esp32-s3 = ["no-std", "multicore", "networking"]
+
+[[bin]]
+name = "rforth"
+path = "src/main.rs"
+
+[[example]]
+name = "basic_forth"
+path = "examples/basic_forth.rs"
+
+[[example]]
+name = "calculator"
+path = "examples/calculator.rs"
+
+# Benchmark configuration
+[[bench]]
+name = "stack_benchmarks"
+harness = false
+
+[profile.release]
+opt-level = "s"      # Optimize for size
+lto = true           # Link time optimization
+codegen-units = 1    # Better optimization
+panic = "abort"      # Smaller binary size
+strip = true         # Remove debug symbols
+
+[profile.dev]
+debug = true
+opt-level = 0
