@@ -1,4 +1,12 @@
 use rforth::core::vm::ForthVM;
+use rforth::core::primitives::init_primitives;
+
+fn create_test_vm() -> ForthVM {
+    let mut vm = ForthVM::new_minimal();
+    // Initialize all primitives including enhanced I/O words
+    init_primitives(&mut vm).expect("Failed to initialize primitives");
+    vm
+}
 
 fn main() {
     println!("=== rForth Comprehensive Test Suite ===\n");
@@ -105,7 +113,7 @@ fn run_output_test(test_name: &str, vm: &mut ForthVM, code: &str, expected_outpu
 }
 
 fn run_stack_tests(passed_count: &mut usize) -> usize {
-    let mut vm = ForthVM::new_minimal();
+    let mut vm = create_test_vm();
     let mut count = 0;
     
     // DUP test
@@ -148,7 +156,7 @@ fn run_stack_tests(passed_count: &mut usize) -> usize {
 }
 
 fn run_arithmetic_tests(passed_count: &mut usize) -> usize {
-    let mut vm = ForthVM::new_minimal();
+    let mut vm = create_test_vm();
     let mut count = 0;
     
     // Addition
@@ -215,7 +223,7 @@ fn run_arithmetic_tests(passed_count: &mut usize) -> usize {
 }
 
 fn run_comparison_tests(passed_count: &mut usize) -> usize {
-    let mut vm = ForthVM::new_minimal();
+    let mut vm = create_test_vm();
     let mut count = 0;
     
     // Equals true
@@ -258,7 +266,7 @@ fn run_comparison_tests(passed_count: &mut usize) -> usize {
 }
 
 fn run_logical_tests(passed_count: &mut usize) -> usize {
-    let mut vm = ForthVM::new_minimal();
+    let mut vm = create_test_vm();
     let mut count = 0;
     
     // AND
@@ -283,7 +291,7 @@ fn run_logical_tests(passed_count: &mut usize) -> usize {
 }
 
 fn run_control_tests(passed_count: &mut usize) -> usize {
-    let mut vm = ForthVM::new_minimal();
+    let mut vm = create_test_vm();
     let mut count = 0;
     
     // IF/THEN true case
@@ -320,7 +328,7 @@ fn run_control_tests(passed_count: &mut usize) -> usize {
 }
 
 fn run_word_definition_tests(passed_count: &mut usize) -> usize {
-    let mut vm = ForthVM::new_minimal();
+    let mut vm = create_test_vm();
     let mut count = 0;
     
     // Simple word definition
@@ -357,7 +365,7 @@ fn run_word_definition_tests(passed_count: &mut usize) -> usize {
 }
 
 fn run_file_io_tests(passed_count: &mut usize) -> usize {
-    let mut vm = ForthVM::new_minimal();
+    let mut vm = create_test_vm();
     let mut count = 0;
     
     // Define test words
@@ -402,7 +410,7 @@ fn run_file_io_tests(passed_count: &mut usize) -> usize {
     
     // LOAD-WORDS test
     count += 1;
-    let mut new_vm = ForthVM::new_minimal();
+    let mut new_vm = create_test_vm();
     new_vm.clear_output();
     match new_vm.execute_line("LOAD-WORDS") {
         Ok(()) => {
@@ -424,7 +432,7 @@ fn run_file_io_tests(passed_count: &mut usize) -> usize {
 }
 
 fn run_enhanced_io_tests(passed_count: &mut usize) -> usize {
-    let mut vm = ForthVM::new_minimal();
+    let mut vm = create_test_vm();
     let mut count = 0;
     
     // .R test - fix output expectation
@@ -488,7 +496,7 @@ fn run_enhanced_io_tests(passed_count: &mut usize) -> usize {
 }
 
 fn run_recursive_tests(passed_count: &mut usize) -> usize {
-    let mut vm = ForthVM::new_minimal();
+    let mut vm = create_test_vm();
     let mut count = 0;
     
     // Simple recursive call (just test that it doesn't crash)
@@ -538,7 +546,7 @@ fn run_recursive_tests(passed_count: &mut usize) -> usize {
 }
 
 fn run_integration_tests(passed_count: &mut usize) -> usize {
-    let mut vm = ForthVM::new_minimal();
+    let mut vm = create_test_vm();
     let mut count = 0;
     
     // Complex expression with multiple operations
