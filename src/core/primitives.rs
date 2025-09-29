@@ -9,14 +9,23 @@ use crate::interfaces::VmInterface;
 
 /// Initialize the dictionary with primitive words
 /// 
-/// Note: There is currently a stack overflow issue when calling ForthVM::new_minimal()
-/// that triggers this function. The recursion appears to be in the module loading
-/// or constructor chain, not in this function itself. Use ForthVM::new_minimal()
-/// and manually add primitives as a workaround.
+/// Uses progressive loading to avoid stack overflow during VM initialization.
+/// This loads primitives in smaller batches to reduce stack pressure.
 pub fn init_primitives(vm: &mut dyn VmInterface) -> ForthResult {
-    let dict = vm.dictionary();
+    // Load primitives in small batches to avoid stack overflow
+    init_stack_primitives(vm)?;
+    init_arithmetic_primitives(vm)?;
+    init_logical_bitwise_primitives(vm)?;
+    init_comparison_primitives(vm)?;
+    init_io_primitives(vm)?;
+    init_definition_primitives(vm)?;
+    init_system_primitives(vm)?;
+    Ok(())
+}
 
-    // Stack manipulation primitives
+/// Initialize stack manipulation primitives
+pub fn init_stack_primitives(vm: &mut dyn VmInterface) -> ForthResult {
+    let dict = vm.dictionary();
     dict.add_primitive("DUP", dup, false)?;
     dict.add_primitive("DROP", drop, false)?;
     dict.add_primitive("SWAP", swap, false)?;
@@ -24,8 +33,12 @@ pub fn init_primitives(vm: &mut dyn VmInterface) -> ForthResult {
     dict.add_primitive("OVER", over, false)?;
     dict.add_primitive("DEPTH", depth, false)?;
     dict.add_primitive("CLEAR", clear_stack, false)?;
+    Ok(())
+}
 
-    // Arithmetic primitives
+/// Initialize arithmetic primitives
+pub fn init_arithmetic_primitives(vm: &mut dyn VmInterface) -> ForthResult {
+    let dict = vm.dictionary();
     dict.add_primitive("+", add, false)?;
     dict.add_primitive("-", sub, false)?;
     dict.add_primitive("*", mul, false)?;
@@ -40,16 +53,24 @@ pub fn init_primitives(vm: &mut dyn VmInterface) -> ForthResult {
     dict.add_primitive("ABS", abs, false)?;
     dict.add_primitive("MIN", min, false)?;
     dict.add_primitive("MAX", max, false)?;
+    Ok(())
+}
 
-    // Logical and bitwise operations
+/// Initialize logical and bitwise primitives only
+pub fn init_logical_bitwise_primitives(vm: &mut dyn VmInterface) -> ForthResult {
+    let dict = vm.dictionary();
     dict.add_primitive("AND", and, false)?;
     dict.add_primitive("OR", or, false)?;
     dict.add_primitive("XOR", xor, false)?;
     dict.add_primitive("INVERT", invert, false)?;
     dict.add_primitive("LSHIFT", lshift, false)?;
     dict.add_primitive("RSHIFT", rshift, false)?;
+    Ok(())
+}
 
-    // Comparison primitives
+/// Initialize comparison primitives
+pub fn init_comparison_primitives(vm: &mut dyn VmInterface) -> ForthResult {
+    let dict = vm.dictionary();
     dict.add_primitive("=", equals, false)?;
     dict.add_primitive("<>", not_equals, false)?;
     dict.add_primitive("<", less_than, false)?;
@@ -60,38 +81,51 @@ pub fn init_primitives(vm: &mut dyn VmInterface) -> ForthResult {
     dict.add_primitive("0<>", zero_not_equals, false)?;
     dict.add_primitive("0<", zero_less, false)?;
     dict.add_primitive("0>", zero_greater, false)?;
+    Ok(())
+}
 
-    // I/O primitives
+/// Initialize I/O primitives
+pub fn init_io_primitives(vm: &mut dyn VmInterface) -> ForthResult {
+    let dict = vm.dictionary();
     dict.add_primitive(".", dot, false)?;
     dict.add_primitive(".\"", dot_quote, false)?;
     dict.add_primitive("EMIT", emit, false)?;
     dict.add_primitive("CR", cr, false)?;
     dict.add_primitive("SPACE", space, false)?;
     dict.add_primitive("SPACES", spaces, false)?;
+    dict.add_primitive(".R", dot_r, false)?;
+    dict.add_primitive("U.", u_dot, false)?;
+    dict.add_primitive("?", question, false)?;
+    Ok(())
+}
 
-    // Definition primitives
+/// Initialize definition primitives
+pub fn init_definition_primitives(vm: &mut dyn VmInterface) -> ForthResult {
+    let dict = vm.dictionary();
     dict.add_primitive(":", colon, false)?;
     dict.add_primitive(";", semicolon, true)?; // semicolon is immediate
+    Ok(())
+}
 
-    // System primitives
+/// Initialize system primitives
+pub fn init_system_primitives(vm: &mut dyn VmInterface) -> ForthResult {
+    let dict = vm.dictionary();
     dict.add_primitive("BYE", bye, false)?;
     dict.add_primitive("WORDS", words, false)?;
-
-    // File I/O primitives for saving/loading word definitions
     dict.add_primitive("SAVE-WORDS", save_words, false)?;
     dict.add_primitive("LOAD-WORDS", load_words, false)?;
     dict.add_primitive("EXPORT-WORDS", export_words, false)?;
     dict.add_primitive("IMPORT-WORDS", import_words, false)?;
-    
-    // Enhanced I/O primitives
-    dict.add_primitive(".R", dot_r, false)?;
-    dict.add_primitive("U.", u_dot, false)?;
-    dict.add_primitive("?", question, false)?;
-    
-    // String handling primitives (will implement if missing)
-    // dict.add_primitive("TYPE", type_word, false)?;
-    // dict.add_primitive("S\"", s_quote, false)?;
+    Ok(())
+}
 
+/// Initialize logical and bitwise primitives (backwards compatibility)
+pub fn init_logical_primitives(vm: &mut dyn VmInterface) -> ForthResult {
+    init_logical_bitwise_primitives(vm)?;
+    init_comparison_primitives(vm)?;
+    init_io_primitives(vm)?;
+    init_definition_primitives(vm)?;
+    init_system_primitives(vm)?;
     Ok(())
 }
 

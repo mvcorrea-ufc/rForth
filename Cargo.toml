@@ -13,6 +13,11 @@ categories = ["embedded", "parser-implementations"]
 # Core dependencies for embedded compatibility
 heapless = "0.8"
 
+# Interactive REPL support (std only)
+[dependencies.rustyline]
+version = "14.0"
+optional = true
+
 # Optional dependencies for different features
 [dependencies.serde]
 version = "1.0"
@@ -31,10 +36,13 @@ criterion = { version = "0.5", features = ["html_reports"] }
 
 [features]
 # Default features for development
-default = ["std"]
+default = ["std", "interactive"]
 
 # Standard library support for development
 std = []
+
+# Interactive REPL with rustyline (requires std)
+interactive = ["std", "rustyline"]
 
 # No-std embedded support
 no-std = []

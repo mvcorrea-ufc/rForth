@@ -1,8 +1,9 @@
 //! Basic Forth examples demonstrating core functionality
 
 use rforth::core::vm::ForthVM;
+use rforth::ForthResult;
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> ForthResult {
     let mut vm = ForthVM::new();
     
     println!("=== Basic Forth Examples ===\n");

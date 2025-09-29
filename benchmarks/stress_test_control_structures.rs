@@ -1,7 +1,7 @@
 use rforth::core::vm::ForthVM;
 
 fn main() {
-    let mut vm = ForthVM::new_minimal();
+    let mut vm = ForthVM::new();
     
     println!("=== EXTREME STRESS TEST: Control Structure Robustness ===\n");
     
@@ -207,7 +207,7 @@ fn main() {
         println!("✅ Saved complex control structure words: {}", vm.get_output().trim());
         
         // Test reload in new VM
-        let mut new_vm = ForthVM::new_minimal();
+        let mut new_vm = ForthVM::new();
         new_vm.clear_output();
         if let Err(e) = new_vm.execute_line("LOAD-WORDS") {
             eprintln!("❌ Reload failed: {:?}", e);

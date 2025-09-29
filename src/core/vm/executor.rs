@@ -10,6 +10,7 @@
 
 use crate::{ForthError, ForthResult};
 use crate::core::stack::DataStack;
+use crate::core::protection::{ProtectionState, StackType};
 use super::instruction::{Instruction as CompileInstruction, InstructionEngine};
 use heapless::{String, Vec};
 
@@ -161,20 +162,38 @@ impl ExecutionContext {
     }
 }
 
-/// Forth instruction executor
+/// Forth instruction executor with protection monitoring
 pub struct ForthExecutor<'a> {
     /// Reference to data stack for stack operations
     pub data_stack: &'a mut DataStack,
     /// Reference to instruction engine
     pub instruction_engine: &'a mut InstructionEngine,
+    /// Protection state for monitoring resource usage
+    pub protection: &'a mut ProtectionState,
 }
 
 impl<'a> ForthExecutor<'a> {
-    /// Create a new executor
-    pub fn new(data_stack: &'a mut DataStack, instruction_engine: &'a mut InstructionEngine) -> Self {
+    /// Create a new executor with protection monitoring
+    pub fn new(data_stack: &'a mut DataStack, instruction_engine: &'a mut InstructionEngine, protection: &'a mut ProtectionState) -> Self {
         Self {
             data_stack,
             instruction_engine,
+            protection,
+        }
+    }
+    
+    /// Create a new executor without protection (for backwards compatibility)
+    /// 
+    /// Note: This method is deprecated and should not be used in production.
+    /// It uses a disabled protection state to maintain API compatibility.
+    pub fn new_unprotected(data_stack: &'a mut DataStack, instruction_engine: &'a mut InstructionEngine, fallback_protection: &'a mut ProtectionState) -> Self {
+        // Caller must provide a fallback protection state
+        // Set it to disabled mode for backwards compatibility
+        fallback_protection.config.enabled = false;
+        Self {
+            data_stack,
+            instruction_engine,
+            protection: fallback_protection,
         }
     }
     
@@ -284,6 +303,12 @@ impl<'a> ForthExecutor<'a> {
     /// Execute compiled instructions starting from current IP
     pub fn execute_compiled(&mut self) -> ForthResult {
         while self.instruction_engine.ip < self.instruction_engine.instructions.len() {
+            // Check instruction count and periodic monitoring
+            self.protection.check_instruction_limit()?;
+            if self.protection.instruction_count % self.protection.config.resource_monitoring.check_interval == 0 {
+                self.protection.periodic_check()?;
+            }
+            
             let instruction = self.instruction_engine.instructions[self.instruction_engine.ip].clone();
             self.execute_instruction(&instruction)?;
             
@@ -334,7 +359,7 @@ impl<'a> ForthExecutor<'a> {
     pub fn execute_instruction(&mut self, instruction: &CompileInstruction) -> ForthResult {
         match instruction {
             CompileInstruction::Literal(value) => {
-                self.data_stack.push(*value)?;
+                self.data_stack.push_protected(*value, self.protection)?;
                 self.instruction_engine.ip += 1;
                 Ok(())
             }
@@ -396,6 +421,9 @@ impl<'a> ForthExecutor<'a> {
                 let start = self.data_stack.pop()?;
                 let limit = self.data_stack.pop()?;
                 
+                // Check control stack protection before pushing loop context
+                self.protection.check_stack_depth(StackType::Control, self.instruction_engine.loop_stack.len() + 1)?;
+                
                 let loop_ctx = super::instruction::LoopContext {
                     index: start,
                     limit,
@@ -453,7 +481,7 @@ impl<'a> ForthExecutor<'a> {
             CompileInstruction::LoopIndex => {
                 // Push current loop index (I)
                 if let Some(ctx) = self.instruction_engine.loop_stack.last() {
-                    self.data_stack.push(ctx.index)?;
+                    self.data_stack.push_protected(ctx.index, self.protection)?;
                 } else {
                     return Err(ForthError::CompileError(
                         String::try_from("I outside of loop").unwrap_or_else(|_| String::new())
@@ -466,7 +494,7 @@ impl<'a> ForthExecutor<'a> {
                 // Push outer loop index (J)
                 if self.instruction_engine.loop_stack.len() >= 2 {
                     let outer_ctx = &self.instruction_engine.loop_stack[self.instruction_engine.loop_stack.len() - 2];
-                    self.data_stack.push(outer_ctx.index)?;
+                    self.data_stack.push_protected(outer_ctx.index, self.protection)?;
                 } else {
                     return Err(ForthError::CompileError(
                         String::try_from("J outside of nested loop").unwrap_or_else(|_| String::new())
@@ -479,7 +507,7 @@ impl<'a> ForthExecutor<'a> {
                 // Push third-level loop index (K)
                 if self.instruction_engine.loop_stack.len() >= 3 {
                     let third_ctx = &self.instruction_engine.loop_stack[self.instruction_engine.loop_stack.len() - 3];
-                    self.data_stack.push(third_ctx.index)?;
+                    self.data_stack.push_protected(third_ctx.index, self.protection)?;
                 } else {
                     return Err(ForthError::CompileError(
                         String::try_from("K outside of triple-nested loop").unwrap_or_else(|_| String::new())
@@ -492,7 +520,7 @@ impl<'a> ForthExecutor<'a> {
                 // Push fourth-level loop index (L)
                 if self.instruction_engine.loop_stack.len() >= 4 {
                     let fourth_ctx = &self.instruction_engine.loop_stack[self.instruction_engine.loop_stack.len() - 4];
-                    self.data_stack.push(fourth_ctx.index)?;
+                    self.data_stack.push_protected(fourth_ctx.index, self.protection)?;
                 } else {
                     return Err(ForthError::CompileError(
                         String::try_from("L outside of quadruple-nested loop").unwrap_or_else(|_| String::new())
@@ -519,8 +547,8 @@ impl<'a> ForthExecutor<'a> {
                 // For now, we'll use a simple approach: push length and a dummy address
                 // In a real implementation, we'd need proper string memory management
                 let len = s.len() as i32;
-                self.data_stack.push(0)?; // dummy address - TODO: implement proper string memory
-                self.data_stack.push(len)?;
+                self.data_stack.push_protected(0, self.protection)?; // dummy address - TODO: implement proper string memory
+                self.data_stack.push_protected(len, self.protection)?;
                 self.instruction_engine.ip += 1;
                 Ok(())
             }

@@ -6,6 +6,7 @@
 
 use crate::{ForthError, ForthResult};
 use heapless::Vec;
+use super::protection::{ProtectionState, StackType};
 
 /// Default stack size for embedded systems
 pub const DEFAULT_STACK_SIZE: usize = 32;
@@ -31,6 +32,13 @@ impl<const N: usize> DataStack<N> {
     pub fn push(&mut self, value: i32) -> ForthResult {
         self.stack.push(value).map_err(|_| ForthError::StackOverflow)
     }
+    
+    /// Push a value onto the stack with protection monitoring
+    pub fn push_protected(&mut self, value: i32, protection: &mut ProtectionState) -> ForthResult {
+        // Check protection before push
+        protection.check_stack_depth(StackType::Data, self.stack.len() + 1)?;
+        self.stack.push(value).map_err(|_| ForthError::StackOverflow)
+    }
 
     /// Pop a value from the stack
     pub fn pop(&mut self) -> ForthResult<i32> {
@@ -45,6 +53,22 @@ impl<const N: usize> DataStack<N> {
     /// Get the current stack depth
     pub fn depth(&self) -> usize {
         self.stack.len()
+    }
+    
+    /// Get the maximum capacity of this stack
+    pub fn capacity(&self) -> usize {
+        N
+    }
+    
+    /// Get remaining capacity
+    pub fn remaining_capacity(&self) -> usize {
+        N - self.stack.len()
+    }
+    
+    /// Check if stack is approaching capacity
+    pub fn is_approaching_limit(&self, threshold_percent: usize) -> bool {
+        let usage_percent = (self.stack.len() * 100) / N;
+        usage_percent >= threshold_percent
     }
 
     /// Check if the stack is empty
@@ -229,6 +253,13 @@ impl<const N: usize> ReturnStack<N> {
     pub fn push(&mut self, addr: usize) -> ForthResult {
         self.stack.push(addr).map_err(|_| ForthError::StackOverflow)
     }
+    
+    /// Push a return address onto the stack with protection monitoring
+    pub fn push_protected(&mut self, addr: usize, protection: &mut ProtectionState) -> ForthResult {
+        // Check protection before push
+        protection.check_stack_depth(StackType::Return, self.stack.len() + 1)?;
+        self.stack.push(addr).map_err(|_| ForthError::StackOverflow)
+    }
 
     /// Pop a return address from the stack
     pub fn pop(&mut self) -> ForthResult<usize> {
@@ -238,6 +269,22 @@ impl<const N: usize> ReturnStack<N> {
     /// Get the current stack depth
     pub fn depth(&self) -> usize {
         self.stack.len()
+    }
+    
+    /// Get the maximum capacity of this stack
+    pub fn capacity(&self) -> usize {
+        N
+    }
+    
+    /// Get remaining capacity
+    pub fn remaining_capacity(&self) -> usize {
+        N - self.stack.len()
+    }
+    
+    /// Check if stack is approaching capacity
+    pub fn is_approaching_limit(&self, threshold_percent: usize) -> bool {
+        let usage_percent = (self.stack.len() * 100) / N;
+        usage_percent >= threshold_percent
     }
 
     /// Check if the stack is empty

@@ -9,13 +9,15 @@ use crate::core::instruction::Instruction;
 use heapless::{FnvIndexMap, String, Vec};
 
 /// Maximum number of words in the dictionary  
+/// Increased to 64 to accommodate all 54 primitives
 pub const MAX_WORDS: usize = 64;
 
 /// Maximum length of a word name
 pub const MAX_WORD_NAME: usize = 32;
 
 /// Maximum compiled word length (in instructions)
-pub const MAX_COMPILED_LENGTH: usize = 128;
+/// Optimized for complex nested control structures
+pub const MAX_COMPILED_LENGTH: usize = 256;
 
 /// Word name type
 pub type WordName = String<MAX_WORD_NAME>;

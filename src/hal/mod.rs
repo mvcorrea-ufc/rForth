@@ -7,13 +7,21 @@
 pub mod traits;
 pub mod native;
 
+#[cfg(feature = "interactive")]
+pub mod interactive;
+
 #[cfg(feature = "esp32-c3")]
 pub mod esp32;
 
 pub use traits::*;
 
 /// Initialize the appropriate HAL for the current target
-#[cfg(feature = "std")]
+#[cfg(all(feature = "std", feature = "interactive"))]
+pub fn init_hal() -> Box<dyn InteractiveHAL> {
+    Box::new(interactive::InteractiveHAL::new().expect("Failed to create interactive HAL"))
+}
+
+#[cfg(all(feature = "std", not(feature = "interactive")))]
 pub fn init_hal() -> Box<dyn PlatformHAL> {
     Box::new(native::NativeHAL::new())
 }

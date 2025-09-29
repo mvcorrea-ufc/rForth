@@ -6,8 +6,9 @@
 use crate::{ForthError, ForthResult};
 use crate::core::ParsedElement;
 use crate::core::dictionary::Dictionary;
-use super::instruction::{
-    Instruction as CompileInstruction, InstructionEngine, CompileControlBlock, CompileControlType
+use super::{
+    instruction::{Instruction as CompileInstruction, InstructionEngine, CompileControlBlock, CompileControlType},
+    optimizer::InstructionOptimizer
 };
 use heapless::{String, Vec};
 
@@ -17,20 +18,23 @@ pub const MAX_CONTROL_STACK_DEPTH: usize = 32;
 /// Control stack for tracking nested control structures during compilation
 pub type CompileControlStack = Vec<CompileControlBlock, MAX_CONTROL_STACK_DEPTH>;
 
-/// Forth compiler for control structures
+/// Forth compiler for control structures with optimization
 pub struct ForthCompiler {
     /// Instruction engine for emitting compiled code
     pub instruction_engine: InstructionEngine,
     /// Control stack for compilation state
     pub compile_control_stack: CompileControlStack,
+    /// Instruction sequence optimizer
+    pub optimizer: InstructionOptimizer,
 }
 
 impl ForthCompiler {
-    /// Create a new compiler
+    /// Create a new compiler with optimization enabled
     pub fn new() -> Self {
         Self {
             instruction_engine: InstructionEngine::new(),
             compile_control_stack: Vec::new(),
+            optimizer: InstructionOptimizer::new(),
         }
     }
 
@@ -38,6 +42,17 @@ impl ForthCompiler {
     pub fn clear(&mut self) {
         self.instruction_engine.clear();
         self.compile_control_stack.clear();
+        self.optimizer = InstructionOptimizer::new();
+    }
+
+    /// Enable or disable optimizations
+    pub fn set_optimization_enabled(&mut self, enabled: bool) {
+        self.optimizer.set_enabled(enabled);
+    }
+
+    /// Get optimization statistics
+    pub fn get_optimization_stats(&self) -> (u32, &str) {
+        self.optimizer.get_stats()
     }
 
     /// Compile elements into instructions
@@ -45,6 +60,13 @@ impl ForthCompiler {
         for element in elements {
             self.compile_element(element, dictionary)?;
         }
+        Ok(())
+    }
+
+    /// Finish compilation with optimization pass
+    pub fn finish_compilation(&mut self) -> ForthResult {
+        // Apply optimizations to the compiled instruction sequence
+        self.optimizer.optimize_sequence(&mut self.instruction_engine.instructions)?;
         Ok(())
     }
 

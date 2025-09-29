@@ -5,6 +5,8 @@
 
 use rforth::core::vm::ForthVM;
 use rforth::hal::{init_hal, PlatformHAL};
+#[cfg(feature = "interactive")]
+use rforth::hal::InteractiveHAL;
 
 #[cfg(feature = "std")]
 use std::env;
@@ -63,10 +65,135 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     // Start interactive REPL
-    run_repl(&mut vm, hal.as_ref())
+    #[cfg(feature = "interactive")]
+    return run_interactive_repl(&mut vm, hal);
+    
+    #[cfg(not(feature = "interactive"))]
+    return run_repl(&mut vm, hal.as_ref());
 }
 
-/// Run interactive REPL
+/// Run interactive REPL with rustyline support  
+#[cfg(feature = "interactive")]
+fn run_interactive_repl(vm: &mut ForthVM, mut hal: Box<dyn InteractiveHAL>) -> Result<(), Box<dyn std::error::Error>> {
+    println!("rForth Interactive REPL with command history and tab completion");
+    println!("Type 'BYE' to exit, 'WORDS' to list available words");
+    println!("Type 'HELP' for basic commands");
+    println!("Use Up/Down arrows for command history, Tab for word completion");
+    println!();
+
+    // Load command history
+    if let Err(e) = hal.load_history() {
+        eprintln!("Warning: Could not load history: {}", e);
+    }
+
+    // Initialize completion words from dictionary
+    update_completion_words(vm, &mut hal);
+
+    while vm.is_running() {
+        // Flush any pending output
+        if !vm.get_output().is_empty() {
+            hal.print(vm.get_output());
+            vm.clear_output();
+        }
+
+        // Read input line with history and completion
+        match hal.read_line_interactive("rForth> ") {
+            Ok(Some(line)) => {
+                let line = line.trim();
+                
+                // Skip empty lines
+                if line.is_empty() {
+                    continue;
+                }
+
+                // Handle special REPL commands
+                match line.to_uppercase().as_str() {
+                    "HELP" => {
+                        print_repl_help();
+                        continue;
+                    }
+                    "STACK" => {
+                        print_stack_contents(vm);
+                        continue;
+                    }
+                    "RESET" => {
+                        vm.reset();
+                        println!("System reset.");
+                        continue;
+                    }
+                    "INFO" => {
+                        print_system_info(vm);
+                        continue;
+                    }
+                    _ => {}
+                }
+
+                // Execute Forth code
+                match vm.execute_line(line) {
+                    Ok(_) => {
+                        // Print any output generated
+                        if !vm.get_output().is_empty() {
+                            hal.print(vm.get_output());
+                            vm.clear_output();
+                        }
+                        // Update completion words if new words might have been defined
+                        if line.contains(':') || line.contains("VARIABLE") || line.contains("CONSTANT") {
+                            update_completion_words(vm, &mut hal);
+                        }
+                        // Show "ok" if in interpreting mode and no errors
+                        println!(" ok");
+                    }
+                    Err(e) => {
+                        eprintln!("Error: {:?}", e);
+                        // Clear any partial output on error
+                        vm.clear_output();
+                    }
+                }
+            }
+            Ok(None) => {
+                // EOF or Ctrl-D
+                break;
+            }
+            Err(e) => {
+                eprintln!("Input error: {}", e);
+                break;
+            }
+        }
+    }
+
+    // Save command history
+    if let Err(e) = hal.save_history() {
+        eprintln!("Warning: Could not save history: {}", e);
+    }
+
+    println!("Goodbye!");
+    Ok(())
+}
+
+/// Update completion words from VM dictionary
+#[cfg(feature = "interactive")]
+fn update_completion_words(vm: &mut ForthVM, hal: &mut Box<dyn InteractiveHAL>) {
+    let word_names = vm.dictionary().word_names();
+    let mut completion_words = Vec::new();
+    
+    for word_name in word_names.iter() {
+        completion_words.push(word_name.as_str().to_string());
+    }
+    
+    // Add common REPL commands
+    completion_words.extend([
+        "HELP".to_string(),
+        "STACK".to_string(), 
+        "RESET".to_string(),
+        "INFO".to_string(),
+        "BYE".to_string(),
+        "WORDS".to_string(),
+    ]);
+    
+    hal.update_completion_words(completion_words);
+}
+
+/// Run interactive REPL (fallback for non-interactive mode)
 fn run_repl(vm: &mut ForthVM, hal: &dyn PlatformHAL) -> Result<(), Box<dyn std::error::Error>> {
     println!("rForth Interactive REPL");
     println!("Type 'BYE' to exit, 'WORDS' to list available words");

@@ -7,10 +7,11 @@
 use heapless::String;
 
 /// Maximum number of instructions in compiled code
-pub const MAX_INSTRUCTIONS: usize = 128;
+/// Optimized for complex control structures
+pub const MAX_INSTRUCTIONS: usize = 256;
 
 /// Instruction types for the Forth virtual machine
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Instruction {
     /// Push a literal value onto the data stack
     Literal(i32),

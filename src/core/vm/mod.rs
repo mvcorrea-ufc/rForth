@@ -27,12 +27,14 @@
 pub mod instruction;
 pub mod compiler;
 pub mod executor;
+pub mod optimizer;
 pub mod machine;
 
 // Re-export main VM and supporting types
 pub use machine::{ForthVM, SystemInfo, CompilationState};
 pub use compiler::ForthCompiler;
 pub use executor::{ForthExecutor, ExecutionFrame, ExecutionContext};
+pub use optimizer::InstructionOptimizer;
 pub use instruction::{
     Instruction as CompileInstruction, 
     InstructionEngine, 

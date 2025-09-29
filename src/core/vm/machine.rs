@@ -11,15 +11,16 @@ use crate::{ForthError, ForthResult};
 use crate::core::{
     DataStack, ReturnStack, Parser, ParsedElement,
     primitives::init_primitives,
-    parser::Token
+    parser::Token,
+    protection::{ProtectionConfig, ProtectionState}
 };
 use crate::interfaces::VmInterface;
 use crate::core::dictionary::Dictionary;
 use super::{ForthCompiler, ForthExecutor, ExecutionContext, ExecutionFrame};
 use heapless::{String, Vec};
 
-/// Output buffer size for I/O operations
-const OUTPUT_BUFFER_SIZE: usize = 512;
+/// Output buffer size for I/O operations - reduced to minimize stack usage
+const OUTPUT_BUFFER_SIZE: usize = 128;
 
 /// System information structure
 #[derive(Debug)]
@@ -45,7 +46,7 @@ pub enum CompilationState {
     Compiling,
 }
 
-/// Main Forth Virtual Machine
+/// Main Forth Virtual Machine with comprehensive protection
 /// 
 /// # Architecture Overview
 /// 
@@ -55,6 +56,7 @@ pub enum CompilationState {
 /// - **Parser**: Tokenizes input into ParsedElements
 /// - **Dictionary**: Manages word definitions and primitives
 /// - **Stacks**: Data and return stack management
+/// - **Protection**: Comprehensive safety mechanisms for production use
 /// 
 /// # Critical Architecture Decision
 /// 
@@ -63,6 +65,7 @@ pub enum CompilationState {
 /// - compiler.rs: All compilation logic and control structure handling
 /// - executor.rs: Instruction execution with proper IP management
 /// - instruction.rs: Instruction definitions and engine
+/// - protection.rs: Safety and resource monitoring
 /// 
 /// This addresses the previous issue where vm.rs was becoming unwieldy at 1200+ lines.
 pub struct ForthVM {
@@ -76,6 +79,8 @@ pub struct ForthVM {
     parser: Parser,
     /// Compiler for control structures
     compiler: ForthCompiler,
+    /// Protection system for resource monitoring and limits
+    protection: ProtectionState,
     /// Output buffer for display operations
     output_buffer: String<OUTPUT_BUFFER_SIZE>,
     /// Current word being executed (for error reporting)
@@ -84,21 +89,27 @@ pub struct ForthVM {
     running: bool,
     /// Compilation state
     compilation_state: CompilationState,
-    /// Instructions for word being compiled
-    compiling_word: Option<(String<32>, Vec<super::instruction::Instruction, 128>)>,
+    /// Instructions for word being compiled - optimized for complex nested structures
+    compiling_word: Option<(String<32>, Vec<super::instruction::Instruction, 256>)>,
     /// Control stack for word compilation (separate from main control stack)
     word_compile_control_stack: Vec<super::instruction::CompileControlBlock, 32>,
 }
 
 impl ForthVM {
-    /// Create a new Forth virtual machine
+    /// Create a new Forth virtual machine with development protection settings
     pub fn new() -> Self {
+        Self::new_with_protection(ProtectionConfig::development())
+    }
+    
+    /// Create a new Forth virtual machine with custom protection configuration
+    pub fn new_with_protection(protection_config: ProtectionConfig) -> Self {
         let mut vm = Self {
             data_stack: DataStack::new(),
             return_stack: ReturnStack::new(),
             dictionary: Dictionary::new(),
             parser: Parser::new(),
             compiler: ForthCompiler::new(),
+            protection: ProtectionState::new(protection_config),
             output_buffer: String::new(),
             current_word: None,
             running: true,
@@ -159,12 +170,18 @@ impl ForthVM {
     /// since it doesn't attempt to load any primitives. The VM is guaranteed to be
     /// in a valid, operational state after creation.
     pub fn new_minimal() -> Self {
+        Self::new_minimal_with_protection(ProtectionConfig::development())
+    }
+    
+    /// Create a minimal VM with custom protection configuration
+    pub fn new_minimal_with_protection(protection_config: ProtectionConfig) -> Self {
         Self {
             data_stack: DataStack::new(),
             return_stack: ReturnStack::new(),
             dictionary: Dictionary::new(),
             parser: Parser::new(),
             compiler: ForthCompiler::new(),
+            protection: ProtectionState::new(protection_config),
             output_buffer: String::new(),
             current_word: None,
             running: true,
@@ -173,14 +190,61 @@ impl ForthVM {
             word_compile_control_stack: Vec::new(),
         }
     }
+    
+    /// Create production-ready VM with strict protection limits
+    pub fn new_production() -> Self {
+        Self::new_with_protection(ProtectionConfig::production())
+    }
+    
+    /// Create embedded-optimized VM with minimal resource usage
+    pub fn new_embedded() -> Self {
+        Self::new_with_protection(ProtectionConfig::embedded())
+    }
+    
+    /// Create VM with protection disabled (for trusted code only)
+    pub fn new_unprotected() -> Self {
+        Self::new_with_protection(ProtectionConfig::disabled())
+    }
 
-    /// Execute a line of Forth code with compilation-based control flow
+    /// Get protection configuration (immutable access)
+    pub fn protection_config(&self) -> &ProtectionConfig {
+        &self.protection.config
+    }
+    
+    /// Get protection execution statistics
+    pub fn protection_stats(&self) -> crate::core::protection::ExecutionStats {
+        self.protection.get_stats()
+    }
+    
+    /// Update protection configuration
+    pub fn set_protection_config(&mut self, config: ProtectionConfig) {
+        self.protection.config = config;
+    }
+    
+    /// Enable or disable protection
+    pub fn set_protection_enabled(&mut self, enabled: bool) {
+        self.protection.config.enabled = enabled;
+    }
+    
+    /// Reset protection state and start monitoring a new execution
+    pub fn start_protected_execution(&mut self) {
+        self.protection.start_execution();
+    }
+
+    /// Execute a line of Forth code with compilation-based control flow and protection
     /// 
     /// # Implementation Notes
     /// 
     /// This method compiles and executes each line independently. For multi-line
     /// control structures (IF...THEN spanning multiple lines), use execute_program()
     /// instead which compiles the entire program before execution.
+    /// 
+    /// # Protection Features
+    /// 
+    /// - **Instruction count monitoring**: Tracks and limits total instructions executed
+    /// - **Wall clock timeout**: Prevents infinite loops from consuming unlimited time
+    /// - **Stack overflow protection**: Monitors all stack depths during execution
+    /// - **Resource monitoring**: Periodic checks for memory and performance issues
     /// 
     /// # Previous Issues Fixed
     /// 
@@ -190,6 +254,8 @@ impl ForthVM {
     /// - **Parser line length limits**: Fixed 64-character buffer limit that prevented
     ///   parsing comprehensive test files.
     pub fn execute_line(&mut self, input: &str) -> ForthResult {
+        // Start protection monitoring for this execution
+        self.protection.start_execution();
         let elements = self.parser.parse_line(input)?;
         
         // Special handling for word definitions starting with ":"
@@ -269,6 +335,9 @@ impl ForthVM {
     /// instructions with address back-patching rather than using interpretation-based
     /// skip_execution approaches.
     pub fn execute_program(&mut self, program: &str) -> ForthResult {
+        // Start protection monitoring for this execution
+        self.protection.start_execution();
+        
         // CRITICAL BUG FIX: Compile entire program first, then execute as one unit
         // Previous line-by-line approach caused branch address conflicts between
         // different control structures in different lines
@@ -277,7 +346,7 @@ impl ForthVM {
         self.compiler.clear();
         
         // Parse entire program into elements
-        let mut all_elements: Vec<crate::core::ParsedElement, 512> = Vec::new();
+        let mut all_elements: Vec<crate::core::ParsedElement, 128> = Vec::new();
         for line in program.lines() {
             let trimmed = line.trim();
             if !trimmed.is_empty() && !trimmed.starts_with('\\') {
@@ -332,9 +401,9 @@ impl ForthVM {
                     self.compiler.instruction_engine.ip += 1;
                 }
                 _ => {
-                    // For other instructions, delegate to the executor
+                    // For other instructions, delegate to the executor with protection
                     // The executor's execute_instruction method correctly handles IP management for ALL instructions
-                    let mut executor = ForthExecutor::new(&mut self.data_stack, &mut self.compiler.instruction_engine);
+                    let mut executor = ForthExecutor::new(&mut self.data_stack, &mut self.compiler.instruction_engine, &mut self.protection);
                     executor.execute_instruction(&instruction)?;
                     
                     // No additional IP management needed here - executor handles it correctly
@@ -950,7 +1019,11 @@ impl VmInterface for ForthVM {
     }
     
     fn execute_program(&mut self, program: &str) -> ForthResult {
+        // Start protection monitoring for this execution
+        self.protection.start_execution();
+        
         // Process line by line to handle word definitions properly
+        // This is different from the main execute_program method
         for line in program.lines() {
             let trimmed = line.trim();
             if !trimmed.is_empty() && !trimmed.starts_with('\\') {
@@ -971,25 +1044,26 @@ impl Default for ForthVM {
     /// that default construction never fails due to stack overflow during primitive
     /// initialization. This provides a safer default behavior for library users.
     /// 
+    /// Default configuration includes development-level protection settings for safety.
+    /// 
     /// # Usage Pattern
     /// 
     /// ```rust
-    /// // Safe default construction - no primitives loaded
+    /// // Safe default construction - no primitives loaded, protection enabled
     /// let mut vm = ForthVM::default();
     /// 
     /// // Add primitives manually when needed
     /// // init_primitives(&mut vm)?;  // Currently causes stack overflow
     /// 
-    /// // Or create minimal VM explicitly
-    /// let mut vm_minimal = ForthVM::new_minimal();
+    /// // Or create minimal VM explicitly with custom protection
+    /// let mut vm_minimal = ForthVM::new_minimal_with_protection(ProtectionConfig::embedded());
     /// ```
     /// 
     /// # Rationale
     /// 
     /// This design follows Rust's convention that `Default::default()` should never
     /// panic or fail, providing a predictable and safe way to create instances.
-    /// Users who need the full primitive set should manually initialize them after
-    /// default construction once the stack overflow issue is fully resolved.
+    /// Protection is enabled by default to ensure safety in all environments.
     fn default() -> Self {
         Self::new_minimal()
     }

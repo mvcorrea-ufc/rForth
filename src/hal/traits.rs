@@ -25,3 +25,22 @@ pub trait PlatformHAL {
     /// Read line input (for REPL)
     fn read_line(&self) -> Option<heapless::String<256>>;
 }
+
+/// Enhanced REPL HAL trait for interactive features (requires std)
+#[cfg(feature = "interactive")]
+pub trait InteractiveHAL: PlatformHAL {
+    /// Read line with history and completion support
+    fn read_line_interactive(&mut self, prompt: &str) -> Result<Option<std::string::String>, Box<dyn std::error::Error>>;
+    
+    /// Add line to history
+    fn add_history(&mut self, line: &str);
+    
+    /// Load history from file
+    fn load_history(&mut self) -> Result<(), Box<dyn std::error::Error>>;
+    
+    /// Save history to file
+    fn save_history(&mut self) -> Result<(), Box<dyn std::error::Error>>;
+        
+    /// Update completion words (for dictionary updates)
+    fn update_completion_words(&mut self, words: Vec<std::string::String>);
+}
