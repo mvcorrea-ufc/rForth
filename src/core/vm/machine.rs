@@ -269,12 +269,33 @@ impl ForthVM {
     /// instructions with address back-patching rather than using interpretation-based
     /// skip_execution approaches.
     pub fn execute_program(&mut self, program: &str) -> ForthResult {
-        // Process line by line to handle word definitions properly
+        // CRITICAL BUG FIX: Compile entire program first, then execute as one unit
+        // Previous line-by-line approach caused branch address conflicts between
+        // different control structures in different lines
+        
+        // Clear any previous compilation state
+        self.compiler.clear();
+        
+        // Parse entire program into elements
+        let mut all_elements: Vec<crate::core::ParsedElement, 512> = Vec::new();
         for line in program.lines() {
             let trimmed = line.trim();
             if !trimmed.is_empty() && !trimmed.starts_with('\\') {
-                self.execute_line(trimmed)?;
+                let line_elements = self.parser.parse_line(trimmed)?;
+                for element in line_elements {
+                    all_elements.push(element).map_err(|_| crate::ForthError::OutOfMemory)?;
+                }
             }
+        }
+        
+        // Compile entire program as one unit
+        let start_addr = self.compiler.instruction_engine.here();
+        self.compiler.compile_elements(&all_elements, &self.dictionary)?;
+        
+        // Execute entire program as one unit
+        if self.compiler.instruction_engine.here() > start_addr {
+            self.compiler.instruction_engine.ip = start_addr;
+            self.execute_compiled_instructions()?;
         }
         
         Ok(())
@@ -312,32 +333,12 @@ impl ForthVM {
                 }
                 _ => {
                     // For other instructions, delegate to the executor
+                    // The executor's execute_instruction method correctly handles IP management for ALL instructions
                     let mut executor = ForthExecutor::new(&mut self.data_stack, &mut self.compiler.instruction_engine);
                     executor.execute_instruction(&instruction)?;
                     
-                    // Only advance IP if instruction didn't set it
-                    match instruction {
-                        CompileInstruction::Branch(_) | 
-                        CompileInstruction::ZBranch(_) |
-                        CompileInstruction::DoLoop |
-                        CompileInstruction::Loop(_) |
-                        CompileInstruction::PlusLoop(_) |
-                        CompileInstruction::LoopIndex |
-                        CompileInstruction::OuterLoopIndex |
-                        CompileInstruction::ThirdLoopIndex |
-                        CompileInstruction::FourthLoopIndex |
-                        CompileInstruction::Leave |
-                        CompileInstruction::Return => {
-                            // These instructions handle IP themselves
-                        }
-                        CompileInstruction::Call(_) |
-                        CompileInstruction::DeferredCall(_) => {
-                            // These instructions handle IP themselves (already advanced above)
-                        }
-                        _ => {
-                            self.compiler.instruction_engine.ip += 1;
-                        }
-                    }
+                    // No additional IP management needed here - executor handles it correctly
+                    // This was the critical bug: duplicate IP management caused infinite loops
                 }
             }
         }

@@ -334,7 +334,9 @@ impl<'a> ForthExecutor<'a> {
     pub fn execute_instruction(&mut self, instruction: &CompileInstruction) -> ForthResult {
         match instruction {
             CompileInstruction::Literal(value) => {
-                self.data_stack.push(*value)
+                self.data_stack.push(*value)?;
+                self.instruction_engine.ip += 1;
+                Ok(())
             }
             CompileInstruction::Branch(addr) => {
                 // Unconditional jump - always sets IP
@@ -362,21 +364,26 @@ impl<'a> ForthExecutor<'a> {
                 ))
             }
             CompileInstruction::Drop => {
-                self.data_stack.drop()
+                self.data_stack.drop()?;
+                self.instruction_engine.ip += 1;
+                Ok(())
             }
             CompileInstruction::Print => {
                 let n = self.data_stack.pop()?;
                 // TODO: Proper output handling - for now just format to string
                 print!("{} ", n);
+                self.instruction_engine.ip += 1;
                 Ok(())
             }
             CompileInstruction::PrintNewline => {
                 println!();
+                self.instruction_engine.ip += 1;
                 Ok(())
             }
             CompileInstruction::Call(_index) => {
                 // For now, simplified - just execute primitive by index
                 // TODO: Implement proper word calling mechanism
+                self.instruction_engine.ip += 1;
                 Ok(())
             }
             CompileInstruction::Return => {
