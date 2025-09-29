@@ -26,8 +26,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("Cores: {}", hal.core_count());
     println!();
 
-    // Create Forth VM
+    // Create Forth VM and initialize primitives
     let mut vm = ForthVM::new_minimal();
+    rforth::core::primitives::init_primitives(&mut vm)
+        .map_err(|e| format!("Failed to initialize primitives: {:?}", e))?;
 
     // Check for command line arguments
     #[cfg(feature = "std")]

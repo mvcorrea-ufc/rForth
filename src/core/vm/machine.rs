@@ -291,7 +291,8 @@ impl ForthVM {
                 CompileInstruction::Call(index) => {
                     // Clone entry to avoid borrowing conflicts
                     if let Some(entry) = self.dictionary.get_entry(index).cloned() {
-                        self.execute_word_entry(&entry, None)?;
+                        // Use ExecutionContext-based execution for Call instructions
+                        self.execute_word_entry_with_context(&entry)?;
                     } else {
                         return Err(ForthError::CompileError(
                             heapless::String::try_from("Invalid word index in Call instruction").unwrap_or_default()
@@ -302,7 +303,8 @@ impl ForthVM {
                 CompileInstruction::DeferredCall(word_name) => {
                     // Clone entry to avoid borrowing conflicts
                     if let Some((_index, entry)) = self.dictionary.lookup(word_name.as_str()).map(|(i, e)| (i, e.clone())) {
-                        self.execute_word_entry(&entry, None)?;
+                        // Use ExecutionContext-based execution for DeferredCall instructions
+                        self.execute_word_entry_with_context(&entry)?;
                     } else {
                         return Err(ForthError::UnknownWord(word_name.clone()));
                     }
@@ -607,6 +609,7 @@ impl ForthVM {
     /// 
     /// This replaces execute_compiled_word_recursive to fix the critical stack overflow issue.
     /// Uses an explicit call stack instead of system stack recursion.
+    #[allow(dead_code)]
     fn execute_compiled_word_iteratively(&mut self, code: &[super::instruction::Instruction], word_name: Option<String<32>>) -> ForthResult {
         use super::{ExecutionContext, ExecutionFrame};
         
@@ -678,10 +681,56 @@ impl ForthVM {
         Ok(())
     }
     
+    /// Execute word entry using the same instruction engine to avoid context isolation
+    fn execute_word_entry_with_context(&mut self, entry: &crate::core::WordEntry) -> ForthResult {
+        match entry {
+            crate::core::WordEntry::Primitive { func, .. } => {
+                // Execute primitive directly
+                func(self)?;
+            }
+            crate::core::WordEntry::Compiled { code, .. } => {
+                // For compiled words, append to current instruction engine instead of creating new context
+                
+                // Save current state  
+                let saved_instructions = self.compiler.instruction_engine.instructions.clone();
+                let saved_ip = self.compiler.instruction_engine.ip;
+                
+                // Clear and set up for the called word
+                self.compiler.instruction_engine.instructions.clear();
+                self.compiler.instruction_engine.ip = 0;
+                
+                // Add the called word's instructions
+                for instruction in code.iter() {
+                    self.compiler.instruction_engine.instructions.push(instruction.clone())
+                        .map_err(|_| ForthError::OutOfMemory)?;
+                }
+                
+                // Execute the called word
+                let result = self.execute_compiled_instructions();
+                
+                // Restore previous state
+                self.compiler.instruction_engine.instructions = saved_instructions;
+                self.compiler.instruction_engine.ip = saved_ip;
+                
+                result?;
+            }
+            crate::core::WordEntry::Constant { value } => {
+                self.data_stack.push(*value)?;
+            }
+            crate::core::WordEntry::Variable { .. } => {
+                return Err(ForthError::CompileError(
+                    String::try_from("Variable references not yet implemented").unwrap_or_default()
+                ));
+            }
+        }
+        Ok(())
+    }
+
     /// Unified word execution handler for iterative execution
     /// 
     /// This consolidates the logic for executing word entries, whether from
     /// Call instructions (by index) or DeferredCall instructions (by name).
+    #[allow(dead_code)]
     fn execute_word_entry(&mut self, entry: &crate::core::WordEntry, 
                          execution_context: Option<&mut ExecutionContext>) -> ForthResult {
         match entry {
@@ -719,6 +768,7 @@ impl ForthVM {
     }
 
     /// Handle word calls iteratively by pushing execution frames
+    #[allow(dead_code)]
     fn handle_call_iteratively(&mut self, call_index: usize, execution_context: &mut ExecutionContext) -> ForthResult {
         // Clone entry to avoid borrowing conflicts
         if let Some(entry) = self.dictionary.get_entry(call_index).cloned() {
@@ -731,6 +781,7 @@ impl ForthVM {
     }
     
     /// Handle deferred word calls iteratively by pushing execution frames
+    #[allow(dead_code)]
     fn handle_deferred_call_iteratively(&mut self, word_name: &String<32>, execution_context: &mut ExecutionContext) -> ForthResult {
         // Clone entry to avoid borrowing conflicts
         if let Some((_index, entry)) = self.dictionary.lookup(word_name.as_str()).map(|(i, e)| (i, e.clone())) {
@@ -741,6 +792,7 @@ impl ForthVM {
     }
     
     /// Execute a single instruction (helper for iterative execution)
+    #[allow(dead_code)]
     fn execute_single_instruction(&mut self, instruction: &super::instruction::Instruction) -> ForthResult {
         match instruction {
             super::instruction::Instruction::Drop => {
