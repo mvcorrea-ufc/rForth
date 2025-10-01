@@ -31,18 +31,21 @@ cargo bench -- --output-format html
 ## Benchmark Categories
 
 ### Core Performance
-- `stack_benchmarks.rs` - Data stack operations
-- `arithmetic_benchmarks.rs` - Mathematical operations
-- `control_flow_benchmarks.rs` - IF/DO/LOOP performance
+- `stack_benchmarks.rs` - Data stack operations and manipulation
 
-### Advanced Features  
-- `word_definition_benchmarks.rs` - Compilation performance
-- `recursive_benchmarks.rs` - Recursive algorithm performance
-- `file_io_benchmarks.rs` - File operations performance
+### Stress Testing & Analysis
+- `analyze_control_robustness.rs` - Control structure robustness analysis
+- `analyze_stack_robustness.rs` - Stack operation stress testing
+- `stress_test_control_structures.rs` - Complex control flow stress testing
 
-### Memory Usage
-- `memory_benchmarks.rs` - Memory allocation patterns
-- `dictionary_benchmarks.rs` - Word lookup performance
+### Planned Benchmarks
+- `arithmetic_benchmarks.rs` - Mathematical operations (planned)
+- `control_flow_benchmarks.rs` - IF/DO/LOOP performance (planned)
+- `word_definition_benchmarks.rs` - Compilation performance (planned)
+- `recursive_benchmarks.rs` - Recursive algorithm performance (planned)
+- `file_io_benchmarks.rs` - File operations performance (planned)
+- `memory_benchmarks.rs` - Memory allocation patterns (planned)
+- `dictionary_benchmarks.rs` - Word lookup performance (planned)
 
 ## Target Performance Goals
 

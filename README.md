@@ -56,17 +56,42 @@ cargo run
 You'll see:
 ```
 rForth v0.1.0
-Platform: Native (x86_64)
+Platform: Native Interactive (x86_64)
 Clock: 3000 MHz
 Memory: 1048576 KB
 Cores: 8
 
-rForth Interactive REPL
+rForth Interactive REPL with command history and tab completion
 Type 'BYE' to exit, 'WORDS' to list available words
 Type 'HELP' for basic commands
+Use Up/Down arrows for command history, Tab for word completion
 
 rForth> 
 ```
+
+### Vi Navigation in REPL
+
+rForth uses **Vi key bindings** for powerful word-level navigation and editing:
+
+**Insert Mode** (default):
+- Type Forth code normally
+- Press `Esc` to enter Normal mode
+
+**Normal Mode** (for navigation):
+- `w` - Move to next word/token
+- `b` - Move to previous word/token  
+- `e` - Move to end of word
+- `0` - Beginning of line, `$` - End of line
+- `cw` - Change word, `dw` - Delete word
+- `i` - Enter Insert mode at cursor
+- `a` - Enter Insert mode after cursor
+
+**Tab Completion**:
+- Works in both modes for Forth word completion
+- `Tab` - Complete/cycle forward
+- `Shift+Tab` - Cycle backward
+
+See [Vi Navigation Guide](docs/VI_NAVIGATION_GUIDE.md) for complete reference.
 
 ### Basic Forth Examples
 

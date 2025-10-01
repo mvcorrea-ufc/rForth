@@ -45,6 +45,8 @@ All markdown files include version footers in this format:
 - ✅ **Robust Architecture** - All circular dependencies and stack overflow issues resolved
 - ✅ **100% Test Coverage** - Comprehensive test suite with 35/35 tests passing
 - ✅ **String Handling Foundation** - TYPE, S", improved ." primitives
+- ✅ **Vi Navigation REPL** - Word-level token editing with Vi key bindings
+- ✅ **Advanced Tab Completion** - Circular completion with Forth word awareness
 
 ### Current Status
 - **Core Engine**: 100% complete (production-ready)
@@ -183,6 +185,29 @@ For detailed roadmap and technical specifications, see:
 - ✅ **Instruction support** - StringLiteral and PrintString instructions
 
 **Note:** String handling is foundational - full memory management implementation pending.
+
+### Vi Navigation REPL (Latest Feature)
+- ✅ **Vi Key Bindings** - Complete transition from Emacs to Vi editing mode
+- ✅ **Word-Level Navigation** - Move by tokens with `w`, `b`, `e` commands
+- ✅ **Token Editing** - Change (`cw`), delete (`dw`), insert (`i`/`a`) operations
+- ✅ **Mode Switching** - Insert mode for typing, Normal mode for navigation
+- ✅ **Enhanced Tab Completion** - Circular completion with sorted candidates
+- ✅ **Parser Improvements** - Fixed multiple space handling between tokens
+- ✅ **Display Cleanup** - Removed ANSI escape sequences causing prompt issues
+
+**Key Benefits:**
+- Token-by-token navigation through Forth expressions
+- Precise editing of individual words/numbers in complex expressions
+- Familiar Vi workflow for experienced users
+- Comprehensive documentation in [Vi Navigation Guide](docs/VI_NAVIGATION_GUIDE.md)
+
+**Usage Example:**
+```forth
+# Type: 10 DUP 5 + .
+# Press Esc, use 'w' to navigate: 10 → DUP → 5 → + → .
+# Press 'cw' on '5' to change to '3'
+# Result: 10 DUP 3 + .
+```
 
 ### Project File Organization Analysis (Completed)
 - ✅ **Comprehensive project audit** - Analyzed 31 source files, identified clean modular architecture

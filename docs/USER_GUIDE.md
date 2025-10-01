@@ -7,11 +7,12 @@
 ## Table of Contents
 
 1. [Getting Started](#getting-started)
-2. [Forth Words Reference](#forth-words-reference)
-3. [Quick Reference Card](#quick-reference-card)
-4. [Implementation Status](#implementation-status)
-5. [Recursive Word Definitions](#recursive-word-definitions)
-6. [File I/O Operations](#file-io-operations)
+2. [Vi Navigation in REPL](#vi-navigation-in-repl)
+3. [Forth Words Reference](#forth-words-reference)
+4. [Quick Reference Card](#quick-reference-card)
+5. [Implementation Status](#implementation-status)
+6. [Recursive Word Definitions](#recursive-word-definitions)
+7. [File I/O Operations](#file-io-operations)
 
 ## Getting Started
 
@@ -38,6 +39,60 @@ cargo run
 - `addr` - memory address
 - `u` - unsigned integer
 - `flag` - boolean (0 = false, non-zero = true)
+
+## Vi Navigation in REPL
+
+rForth uses Vi key bindings for enhanced command-line editing and token-level navigation. This allows for precise editing of Forth expressions.
+
+### Modes
+
+**Insert Mode** (default when typing):
+- Type Forth code normally
+- Press `Esc` to switch to Normal mode
+
+**Normal Mode** (for navigation and editing):
+- Press `i`, `a`, `I`, or `A` to return to Insert mode
+
+### Essential Navigation Commands
+
+| Command | Action |
+|---------|--------|
+| `w` | Move forward to next word/token |
+| `b` | Move backward to previous word/token |
+| `e` | Move to end of current word |
+| `0` | Move to beginning of line |
+| `$` | Move to end of line |
+
+### Editing Commands
+
+| Command | Action |
+|---------|--------|
+| `x` | Delete character under cursor |
+| `dw` | Delete word |
+| `cw` | Change word (delete and enter Insert mode) |
+| `dd` | Delete entire line |
+| `i` | Insert at cursor |
+| `a` | Append after cursor |
+| `A` | Append at end of line |
+
+### Tab Completion
+
+- **Tab**: Complete word or cycle through completions
+- **Shift+Tab**: Cycle backward through completions
+- Works in both Insert and Normal modes
+
+### Example Usage
+
+```forth
+# Type in Insert mode
+rForth> 10 DUP 5 + .
+
+# Press Esc, then use 'w' to move through: 10 → DUP → 5 → + → .
+# Press 'cw' on '5' to change it to '3'
+# Result: 10 DUP 3 + .
+```
+
+For complete Vi navigation reference, see [Vi Navigation Guide](VI_NAVIGATION_GUIDE.md).
 
 ## Forth Words Reference
 
@@ -398,6 +453,20 @@ LOAD-WORDS      \ Restores all saved words
 - Compatible with standard Forth systems
 
 ## Quick Reference Card
+
+### Vi Navigation (REPL)
+| Key | Mode | Action |
+|-----|------|--------|
+| `Esc` | Any | Enter Normal mode |
+| `i` | Normal | Enter Insert mode at cursor |
+| `a` | Normal | Enter Insert mode after cursor |
+| `w` | Normal | Move to next word |
+| `b` | Normal | Move to previous word |
+| `0` | Normal | Beginning of line |
+| `$` | Normal | End of line |
+| `cw` | Normal | Change word |
+| `dw` | Normal | Delete word |
+| `Tab` | Any | Complete/cycle completions |
 
 ### Stack Operations
 | Word | Stack Effect | Description |

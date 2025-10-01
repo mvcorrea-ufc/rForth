@@ -66,16 +66,44 @@ name = "rforth"
 path = "src/main.rs"
 
 [[example]]
-name = "basic_forth"
-path = "examples/basic_forth.rs"
+name = "01_basic_forth"
+path = "examples/rust_examples/01_basic_forth.rs"
 
 [[example]]
-name = "calculator"
-path = "examples/calculator.rs"
+name = "02_calculator"
+path = "examples/rust_examples/02_calculator.rs"
+
+[[example]]
+name = "03_protection_demo"
+path = "examples/rust_examples/03_protection_demo.rs"
+
+[[example]]
+name = "04_control_structures"
+path = "examples/rust_examples/04_control_structures.rs"
+
+[[example]]
+name = "05_word_definitions"
+path = "examples/rust_examples/05_word_definitions.rs"
+
+[[example]]
+name = "06_performance_demo"
+path = "examples/rust_examples/06_performance_demo.rs"
 
 # Benchmark configuration
 [[bench]]
 name = "stack_benchmarks"
+harness = false
+
+[[bench]]
+name = "analyze_control_robustness"
+harness = false
+
+[[bench]]
+name = "analyze_stack_robustness"  
+harness = false
+
+[[bench]]
+name = "stress_test_control_structures"
 harness = false
 
 [profile.release]
