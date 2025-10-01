@@ -90,6 +90,7 @@ fn run_test(test_name: &str, vm: &mut ForthVM, code: &str, expected_stack: &[i32
     }
 }
 
+#[allow(dead_code)]
 fn run_output_test(test_name: &str, vm: &mut ForthVM, code: &str, expected_output: &str) -> bool {
     let _ = vm.execute_line("CLEAR");  // Clear stack using CLEAR primitive
     vm.clear_output();

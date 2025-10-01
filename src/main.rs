@@ -194,6 +194,7 @@ fn update_completion_words(vm: &mut ForthVM, hal: &mut Box<dyn InteractiveHAL>) 
 }
 
 /// Run interactive REPL (fallback for non-interactive mode)
+#[allow(dead_code)]
 fn run_repl(vm: &mut ForthVM, hal: &dyn PlatformHAL) -> Result<(), Box<dyn std::error::Error>> {
     println!("rForth Interactive REPL");
     println!("Type 'BYE' to exit, 'WORDS' to list available words");

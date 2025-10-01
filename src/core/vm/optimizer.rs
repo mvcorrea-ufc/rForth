@@ -9,6 +9,7 @@ use super::instruction::Instruction;
 use heapless::{Vec, String};
 
 /// Maximum number of instructions to look ahead for optimization patterns
+#[allow(dead_code)]
 const PEEPHOLE_WINDOW: usize = 8;
 
 /// Instruction sequence optimizer
@@ -27,8 +28,10 @@ pub struct OptimizationPattern {
     /// Replacement sequence
     replacement: &'static [Instruction],
     /// Description of the optimization
+    #[allow(dead_code)]
     description: &'static str,
     /// Performance improvement estimate (cycles saved)
+    #[allow(dead_code)]
     cycles_saved: u32,
 }
 
@@ -299,6 +302,7 @@ impl InstructionOptimizer {
     }
 
     /// Try to fold constants in arithmetic operations
+    #[allow(dead_code)]
     fn try_constant_folding(&mut self, instructions: &mut Vec<Instruction, 256>, 
                            start_idx: usize, n: i32, m: i32) -> ForthResult<bool> {
         // This is a simplified version - in practice would need to identify

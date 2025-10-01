@@ -1,4 +1,5 @@
 # rForth - Rust Implementation of Forth for Embedded Systems
+## **NOT PRODUTION READY**
 
 A **production-grade Forth interpreter** written in Rust featuring **advanced control structures**, **recursive algorithms**, **deep nested loops**, **file I/O persistence**, and **comprehensive testing**. Ready for serious Forth programming with plans for ESP32 embedded deployment.
 

@@ -21,7 +21,7 @@ use rustyline::{Context, Result as RustyResult};
 #[cfg(feature = "interactive")]
 use rustyline::history::DefaultHistory;
 #[cfg(feature = "interactive")]
-use std::borrow::Cow::{self, Borrowed, Owned};
+use std::borrow::Cow::{self, Borrowed};
 #[cfg(feature = "interactive")]
 use std::path::PathBuf;
 #[cfg(feature = "interactive")]
@@ -47,6 +47,7 @@ pub struct ForthHelper {
     highlighter: MatchingBracketHighlighter,
     validator: MatchingBracketValidator,
     hinter: HistoryHinter,
+    #[allow(dead_code)]
     colored_prompt: std::string::String,
     /// Cached words for completion
     cached_words: Arc<Mutex<Vec<std::string::String>>>,
@@ -68,6 +69,39 @@ impl ForthHelper {
     fn update_cached_words(&mut self, words: Vec<std::string::String>) {
         let mut cached = self.cached_words.lock().unwrap();
         *cached = words;
+    }
+    
+    /// Find the common prefix among completion candidates
+    #[allow(dead_code)]
+    fn find_common_prefix(&self, candidates: &[Pair], current_word: &str) -> std::string::String {
+        if candidates.is_empty() {
+            return current_word.to_string();
+        }
+        
+        if candidates.len() == 1 {
+            return candidates[0].replacement.clone();
+        }
+        
+        // Find the longest common prefix among all candidates
+        let first = &candidates[0].replacement;
+        let mut common_len = first.len();
+        
+        for candidate in candidates.iter().skip(1) {
+            let mut i = 0;
+            let chars1: Vec<char> = first.chars().collect();
+            let chars2: Vec<char> = candidate.replacement.chars().collect();
+            
+            while i < chars1.len().min(chars2.len()) && 
+                  chars1[i].to_uppercase().eq(chars2[i].to_uppercase()) {
+                i += 1;
+            }
+            
+            common_len = common_len.min(i);
+        }
+        
+        // Return the common prefix, but at least as long as current_word
+        let common_len = common_len.max(current_word.len());
+        first.chars().take(common_len).collect()
     }
 }
 
@@ -104,7 +138,29 @@ impl Completer for ForthHelper {
             }
             
             if !candidates.is_empty() {
-                return Ok((start, candidates));
+                // Sort candidates to get the best match first
+                candidates.sort_by(|a, b| {
+                    // Prefer exact case matches
+                    let a_exact = a.replacement.starts_with(current_word);
+                    let b_exact = b.replacement.starts_with(current_word);
+                    match (a_exact, b_exact) {
+                        (true, false) => std::cmp::Ordering::Less,
+                        (false, true) => std::cmp::Ordering::Greater,
+                        _ => a.replacement.len().cmp(&b.replacement.len()),
+                    }
+                });
+                
+                // For better tab completion behavior:
+                // - Return only the best match for immediate completion
+                // - Use circular completion to cycle through options
+                if candidates.len() == 1 {
+                    // Single match - complete immediately
+                    return Ok((start, candidates));
+                } else {
+                    // Multiple matches - return all for circular completion
+                    // The first one will be selected by default, and user can cycle with Tab/Shift+Tab
+                    return Ok((start, candidates));
+                }
             }
         }
 
@@ -130,14 +186,16 @@ impl Highlighter for ForthHelper {
         default: bool,
     ) -> Cow<'b, str> {
         if default {
-            Borrowed(&self.colored_prompt)
+            // Clean the prompt to avoid strange characters
+            Borrowed(prompt)
         } else {
             Borrowed(prompt)
         }
     }
 
     fn highlight_hint<'h>(&self, hint: &'h str) -> Cow<'h, str> {
-        Owned("\x1b[1m".to_owned() + hint + "\x1b[m")
+        // Avoid escape sequences that might cause display issues
+        Borrowed(hint)
     }
 
     fn highlight<'l>(&self, line: &'l str, pos: usize) -> Cow<'l, str> {
@@ -170,16 +228,43 @@ impl rustyline::Helper for ForthHelper {}
 impl InteractiveHAL {
     /// Create new interactive HAL
     pub fn new() -> Result<Self, Box<dyn std::error::Error>> {
-        // Configure rustyline
+        // Configure rustyline with Vi key bindings for better navigation
         let config = Config::builder()
             .history_ignore_space(true)
-            .completion_type(CompletionType::List)
-            .edit_mode(EditMode::Emacs)
+            .completion_type(CompletionType::Circular)
+            .edit_mode(EditMode::Vi)
+            .auto_add_history(true)
+            .check_cursor_position(true)
+            .tab_stop(4)
+            .max_history_size(1000)?
             .build();
 
         let helper = ForthHelper::new();
         let mut editor = Editor::with_config(config)?;
         editor.set_helper(Some(helper));
+        
+        // Rustyline 14.0 with Vi mode provides excellent word navigation:
+        // 
+        // Vi Insert Mode (for entering text):
+        // - Type normally to insert text
+        // - Esc: Switch to Normal mode for navigation
+        // 
+        // Vi Normal Mode (for navigation and editing):
+        // - h/j/k/l: Move left/down/up/right
+        // - w: Move forward to next word start
+        // - b: Move backward to previous word start  
+        // - e: Move to end of current word
+        // - 0: Move to beginning of line
+        // - $: Move to end of line
+        // - x: Delete character under cursor
+        // - dw: Delete word
+        // - dd: Delete entire line
+        // - i: Enter insert mode at cursor
+        // - I: Enter insert mode at beginning of line
+        // - a: Enter insert mode after cursor
+        // - A: Enter insert mode at end of line
+        //
+        // Tab completion works in both modes for Forth word completion!
 
         // Set up history file
         let mut history_file = PathBuf::new();
@@ -236,11 +321,15 @@ impl crate::hal::InteractiveHAL for InteractiveHAL {
     fn read_line_interactive(&mut self, prompt: &str) -> Result<Option<std::string::String>, Box<dyn std::error::Error>> {
         match self.editor.readline(prompt) {
             Ok(line) => {
-                let trimmed = line.trim();
-                if !trimmed.is_empty() {
-                    self.add_history(trimmed);
+                // Clean the line by normalizing whitespace but preserving intentional spaces
+                let cleaned = line.trim();
+                if !cleaned.is_empty() {
+                    self.add_history(cleaned);
+                    // Return the cleaned line without extra transformations
+                    Ok(Some(cleaned.to_string()))
+                } else {
+                    Ok(Some(std::string::String::new()))
                 }
-                Ok(Some(trimmed.to_string()))
             }
             Err(rustyline::error::ReadlineError::Interrupted) => {
                 // Ctrl-C
